@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>GÜVERCİN SOY TAKİP</title>
+<style>
+:root{--green:#315b45;--bg:#f3f5f2;--card:#fff;--ink:#1c2921}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,-apple-system,sans-serif}
+header{background:var(--green);color:white;padding:20px 16px 16px}header h1{margin:0;font-size:23px}header p{margin:5px 0 0;opacity:.85;font-size:13px}
+nav{display:flex;overflow:auto;background:#fff;position:sticky;top:0;z-index:2;border-bottom:1px solid #ddd}
+nav button{border:0;background:white;padding:13px 15px;white-space:nowrap;color:#46534a;font-weight:600}
+nav button.active{color:var(--green);border-bottom:3px solid var(--green)}
+main{padding:14px;max-width:760px;margin:auto}.panel{display:none}.panel.active{display:block}
+.card{background:var(--card);border-radius:13px;padding:15px;margin:0 0 12px;box-shadow:0 1px 4px #0000000c}
+h2{font-size:19px;margin:4px 0 13px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.stat{background:#e5eee7;border-radius:11px;padding:12px;text-align:center}.stat b{display:block;font-size:23px;color:var(--green)}
+label{display:block;font-size:13px;font-weight:650;margin:10px 0 5px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #cbd4cd;border-radius:9px;background:white;font:inherit}
+textarea{min-height:75px}button.primary{background:var(--green);color:white;border:0;border-radius:9px;padding:12px 15px;font-weight:700;margin-top:12px}
+button.danger{background:#a33b35;color:white;border:0;border-radius:8px;padding:8px 10px}
+button.small{border:1px solid #b8c7bc;background:white;border-radius:8px;padding:8px 10px}
+.item{display:flex;gap:12px;align-items:flex-start}.thumb{width:68px;height:68px;border-radius:9px;object-fit:cover;background:#e8ece8}
+.item h3{margin:0 0 4px;font-size:16px}.muted{color:#69766d;font-size:13px}.actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.empty{text-align:center;color:#6a756e;padding:22px}.hint{font-size:12px;color:#66736a;line-height:1.5}
+hr{border:0;border-top:1px solid #e8ece8;margin:12px 0}
+</style></head><body>
+<header><h1>🐦 GÜVERCİN SOY TAKİP</h1><p>Fotoğraflı kimlik · Soy ağacı · Eşleşme · Sağlık · Yedekleme</p></header>
+<nav>
+<button class="active" data-tab="home">Genel</button><button data-tab="birds">Kuşlar</button><button data-tab="pairs">Eşleşmeler</button><button data-tab="young">Yavrular</button><button data-tab="health">Sağlık & İlaç</button><button data-tab="backup">Yedek</button>
+</nav>
+<main>
+<section id="home" class="panel active">
+<div class="card"><h2>Genel durum</h2><div class="stats"><div class="stat"><b id="countBirds">0</b><span>Kuş</span></div><div class="stat"><b id="countPairs">0</b><span>Eşleşme</span></div><div class="stat"><b id="countYoung">0</b><span>Yavru</span></div></div></div>
+<div class="card"><h2>Son eklenen kuşlar</h2><div id="recent"></div></div>
+<div class="card hint">Kayıtlar bu telefonun uygulama hafızasında tutulur. Telefon değişikliği, uygulama verisini silme veya uygulamayı kaldırma öncesinde Yedek bölümünden mutlaka yedek alın.</div>
+</section>
+<section id="birds" class="panel">
+<div class="card"><h2 id="birdFormTitle">Yeni kuş kaydı</h2><input type="hidden" id="birdId">
+<label>Halka / Kuş numarası *</label><input id="ring" placeholder="Örn. ERD-001">
+<label>Kuş adı</label><input id="birdName" placeholder="İsteğe bağlı">
+<label>Cinsiyet</label><select id="sex"><option value="">Bilinmiyor</option><option>Erkek</option><option>Dişi</option></select>
+<label>Doğum tarihi</label><input id="birth" type="date">
+<label>Baba</label><select id="father"><option value="">Bilinmiyor</option></select>
+<label>Anne</label><select id="mother"><option value="">Bilinmiyor</option></select>
+<label>Fotoğraf</label><input id="photo" type="file" accept="image/*">
+<label>Notlar / özellikler / performans</label><textarea id="notes" placeholder="Renk, soy, uçuş ve oyun özellikleri..."></textarea>
+<button class="primary" onclick="saveBird()">Kuşu kaydet</button> <button class="small" onclick="resetBird()">Temizle</button></div>
+<div id="birdList"></div>
+</section>
+<section id="pairs" class="panel">
+<div class="card"><h2>Yeni eşleşme</h2>
+<label>Erkek kuş</label><select id="pairMale"></select><label>Dişi kuş</label><select id="pairFemale"></select>
+<label>Eşleşme tarihi</label><input id="pairDate" type="date"><label>Not</label><textarea id="pairNote"></textarea>
+<button class="primary" onclick="savePair()">Eşleşmeyi kaydet</button></div><div id="pairList"></div>
+</section>
+<section id="young" class="panel">
+<div class="card"><h2>Yavru kaydı</h2><label>Yavru kuş</label><select id="youngBird"></select>
+<label>Baba</label><select id="youngFather"></select><label>Anne</label><select id="youngMother"></select>
+<label>Çıkım tarihi</label><input id="youngDate" type="date"><label>Not</label><textarea id="youngNote"></textarea>
+<button class="primary" onclick="saveYoung()">Yavru bağlantısını kaydet</button></div><div id="youngList"></div>
+</section>
+<section id="health" class="panel"><div class="card"><h2>Sağlık ve ilaç kaydı</h2>
+<label>Güvercin *</label><select id="healthBird"></select><label>Kayıt tarihi</label><input id="healthDate" type="date">
+<label>Sağlık durumu</label><select id="healthStatus"><option>İyi</option><option>Takip ediliyor</option><option>Hasta</option><option>İyileşti</option><option>Karantinada</option></select>
+<label>Belirti / teşhis / gözlem</label><textarea id="healthDiagnosis"></textarea><label>Kullanılan ilaç</label><input id="healthMedicine" placeholder="İlaç adı">
+<label>Doz ve kullanım şekli</label><input id="healthDose" placeholder="Veterinerin belirttiği doz / uygulama yolu">
+<label>Başlangıç tarihi</label><input id="healthStart" type="date"><label>Bitiş tarihi</label><input id="healthEnd" type="date">
+<label>Ek not</label><textarea id="healthNote"></textarea><button class="primary" onclick="saveHealth()">Sağlık kaydını kaydet</button>
+<p class="hint">İlaç ve doz bilgilerini veteriner önerisine göre girin. Bu bölüm kayıt tutmak içindir.</p></div><div id="healthList"></div></section>
+<section id="backup" class="panel">
+<div class="card"><h2>Yedekleme ve güvenlik</h2><p>Yedek dosyasını telefonuna veya Google Drive gibi güvenli bir yere kaydet. Fotoğraflar ve tüm kayıtlar yedeğe dahil edilir.</p>
+<button class="primary" onclick="exportBackup()">Yedek dosyası oluştur</button><button class="primary" onclick="importBackup()">Yedekten geri yükle</button>
+<hr><p class="hint">Uygulama verisini silmek veya uygulamayı kaldırmak kayıtları silebilir. Yedek dosyanı ayrı bir yerde sakla. Geri yükleme mevcut kayıtların üzerine yazabilir.</p>
+</div></section>
+</main>
+<script>
+const KEY='guvercin_defterim_v1';
+let db={birds:[],pairs:[],young:[],health:[]};
+try{db={...db,...(JSON.parse(localStorage.getItem(KEY))||{})};db.health=db.health||[]}catch(e){}
+function persist(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function opts(id,selected=''){let el=document.getElementById(id),old=selected||el.value;el.innerHTML='<option value="">Seçiniz</option>'+db.birds.map(b=>`<option value="${b.id}">${esc(b.ring)} ${b.name?'— '+esc(b.name):''}</option>`).join('');el.value=old}
+function refreshSelects(){['father','mother','pairMale','pairFemale','youngBird','youngFather','youngMother','healthBird'].forEach(id=>opts(id))}
+function render(){
+document.getElementById('countBirds').textContent=db.birds.length;document.getElementById('countPairs').textContent=db.pairs.length;document.getElementById('countYoung').textContent=db.young.length;
+document.getElementById('recent').innerHTML=db.birds.slice(-4).reverse().map(b=>`<p><b>${esc(b.ring)}</b> ${esc(b.name)} <span class="muted">${esc(b.sex)}</span></p>`).join('')||'<div class="empty">Henüz kuş kaydı yok.</div>';
+document.getElementById('birdList').innerHTML=db.birds.slice().reverse().map(b=>`<div class="card item">${b.photo?`<img class="thumb" src="${b.photo}">`:'<div class="thumb"></div>'}<div style="flex:1"><h3>${esc(b.ring)} ${esc(b.name)}</h3><div class="muted">${esc(b.sex)} · ${esc(b.birth)}</div><div>${esc(b.notes)}</div><div class="muted">Baba: ${esc(db.birds.find(x=>x.id===b.father)?.ring||'—')} · Anne: ${esc(db.birds.find(x=>x.id===b.mother)?.ring||'—')}</div><div class="actions"><button class="small" onclick="editBird('${b.id}')">Düzenle</button><button class="danger" onclick="deleteBird('${b.id}')">Sil</button></div></div></div>`).join('')||'<div class="card empty">Kayıtlı kuş yok.</div>';
+document.getElementById('pairList').innerHTML=db.pairs.slice().reverse().map(p=>`<div class="card"><b>${esc(db.birds.find(b=>b.id===p.male)?.ring||'?')} × ${esc(db.birds.find(b=>b.id===p.female)?.ring||'?')}</b><div class="muted">${esc(p.date)} · ${esc(p.note)}</div><button class="danger" onclick="deleteItem('pairs','${p.id}')">Sil</button></div>`).join('')||'<div class="card empty">Eşleşme kaydı yok.</div>';
+document.getElementById('healthList').innerHTML=(db.health||[]).slice().reverse().map(h=>`<div class="card"><b>${esc(db.birds.find(b=>b.id===h.bird)?.ring||'Silinmiş kuş')}</b><div class="muted">${esc(h.date)} · ${esc(h.status)}</div><p>${esc(h.diagnosis)}</p><p><b>İlaç:</b> ${esc(h.medicine||'—')} · ${esc(h.dose||'—')}</p><div class="muted">${esc(h.start||'')} – ${esc(h.end||'')}</div><p>${esc(h.note)}</p><button class="danger" onclick="deleteItem('health','${h.id}')">Sil</button></div>`).join('')||'<div class="card empty">Sağlık kaydı yok.</div>';
+document.getElementById('youngList').innerHTML=db.young.slice().reverse().map(y=>`<div class="card"><b>${esc(db.birds.find(b=>b.id===y.bird)?.ring||'?')}</b><div class="muted">Baba: ${esc(db.birds.find(b=>b.id===y.father)?.ring||'—')} · Anne: ${esc(db.birds.find(b=>b.id===y.mother)?.ring||'—')} · ${esc(y.date)}</div><p>${esc(y.note)}</p><button class="danger" onclick="deleteItem('young','${y.id}')">Sil</button></div>`).join('')||'<div class="card empty">Yavru bağlantısı yok.</div>';
+refreshSelects()
+}
+function resetBird(){['birdId','ring','birdName','birth','notes'].forEach(id=>document.getElementById(id).value='');['sex','father','mother'].forEach(id=>document.getElementById(id).value='');document.getElementById('photo').value='';document.getElementById('birdFormTitle').textContent='Yeni kuş kaydı'}
+function saveBird(){let id=document.getElementById('birdId').value,ring=document.getElementById('ring').value.trim();if(!ring){alert('Kuş numarası zorunludur.');return}
+let old=db.birds.find(b=>b.id===id),file=document.getElementById('photo').files[0];
+let data={id:id||crypto.randomUUID(),ring,name:birdName.value.trim(),sex:sex.value,birth:birth.value,father:father.value,mother:mother.value,notes:notes.value,photo:old?.photo||''};
+if(file){let r=new FileReader();r.onload=()=>{data.photo=r.result;putBird(data)};r.readAsDataURL(file)}else putBird(data)}
+function putBird(b){let i=db.birds.findIndex(x=>x.id===b.id);if(i>=0)db.birds[i]=b;else db.birds.push(b);persist();resetBird();alert('Kuş kaydedildi.')}
+function editBird(id){let b=db.birds.find(x=>x.id===id);birdId.value=b.id;ring.value=b.ring;birdName.value=b.name;sex.value=b.sex;birth.value=b.birth;notes.value=b.notes;refreshSelects();father.value=b.father;mother.value=b.mother;birdFormTitle.textContent='Kuş kaydını düzenle';window.scrollTo(0,0)}
+function deleteBird(id){if(!confirm('Bu kuş silinsin mi?'))return;db.birds=db.birds.filter(b=>b.id!==id);db.pairs=db.pairs.filter(p=>p.male!==id&&p.female!==id);db.young=db.young.filter(y=>y.bird!==id&&y.father!==id&&y.mother!==id);persist()}
+function savePair(){if(!pairMale.value||!pairFemale.value||pairMale.value===pairFemale.value){alert('Farklı iki kuş seç.');return}db.pairs.push({id:crypto.randomUUID(),male:pairMale.value,female:pairFemale.value,date:pairDate.value,note:pairNote.value});pairNote.value='';persist();alert('Eşleşme kaydedildi.')}
+function saveYoung(){if(!youngBird.value){alert('Yavru kuş seç.');return}let b=db.birds.find(x=>x.id===youngBird.value);if(b){b.father=youngFather.value;b.mother=youngMother.value}db.young.push({id:crypto.randomUUID(),bird:youngBird.value,father:youngFather.value,mother:youngMother.value,date:youngDate.value,note:youngNote.value});persist();alert('Yavru bağlantısı kaydedildi.')}
+function saveHealth(){if(!healthBird.value){alert('Önce bir kuş seç.');return}db.health=db.health||[];db.health.push({id:crypto.randomUUID(),bird:healthBird.value,date:healthDate.value,status:healthStatus.value,diagnosis:healthDiagnosis.value,medicine:healthMedicine.value,dose:healthDose.value,start:healthStart.value,end:healthEnd.value,note:healthNote.value});['healthDiagnosis','healthMedicine','healthDose','healthStart','healthEnd','healthNote'].forEach(id=>document.getElementById(id).value='');persist();alert('Sağlık kaydı kaydedildi.')}
+function deleteItem(group,id){if(confirm('Kayıt silinsin mi?')){db[group]=db[group].filter(x=>x.id!==id);persist()}}
+function exportBackup(){let json=JSON.stringify({...db,health:db.health||[],backupVersion:2,createdAt:new Date().toISOString()});if(window.Android)Android.saveBackup(json);else{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download='GuvercinSoyTakip_Yedek.json';a.click();URL.revokeObjectURL(a.href)}}
+function importBackup(){if(window.Android)Android.importBackup();else{let i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=()=>{let r=new FileReader();r.onload=()=>restoreFromNative(r.result);r.readAsText(i.files[0])};i.click()}}
+window.restoreFromNative=function(raw){try{let d=typeof raw==='string'?JSON.parse(raw):raw;if(!Array.isArray(d.birds)||!Array.isArray(d.pairs)||!Array.isArray(d.young))throw Error();if(!confirm('Mevcut kayıtlar yedek dosyasındaki kayıtlarla değiştirilsin mi?'))return;db={birds:d.birds,pairs:d.pairs,young:d.young,health:d.health||[]};persist();alert('Yedek başarıyla geri yüklendi.')}catch(e){alert('Yedek dosyası okunamadı veya biçimi geçersiz.')}};
+document.querySelectorAll('nav button').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));btn.classList.add('active');document.getElementById(btn.dataset.tab).classList.add('active')}));
+render();
+</script></body></html>
