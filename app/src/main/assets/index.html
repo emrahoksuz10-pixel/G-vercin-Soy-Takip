@@ -43,6 +43,12 @@ hr{border:0;border-top:1px solid #e8ece8;margin:12px 0}
 <label>Fotoğraf</label><input id="photo" type="file" accept="image/*">
 <label>Notlar / özellikler / performans</label><textarea id="notes" placeholder="Renk, soy, uçuş ve oyun özellikleri..."></textarea>
 <button class="primary" onclick="saveBird()">Kuşu kaydet</button> <button class="small" onclick="resetBird()">Temizle</button></div>
+<div class="card">
+<label for="birdSearch">Kuş ara</label>
+<div style="display:flex;gap:8px"><input id="birdSearch" placeholder="Künye numarası veya kuş adı..." onkeydown="if(event.key==='Enter')searchBirds()"><button class="primary" style="margin-top:0;white-space:nowrap" onclick="searchBirds()">Ara</button></div>
+<button class="small" style="margin-top:8px" onclick="clearBirdSearch()">Aramayı temizle</button>
+<p class="hint">Künye numarasının tamamını veya bir kısmını yazabilirsin.</p>
+</div>
 <div id="birdList"></div>
 </section>
 <section id="pairs" class="panel">
@@ -82,12 +88,16 @@ function refreshSelects(){['father','mother','pairMale','pairFemale','youngBird'
 function render(){
 document.getElementById('countBirds').textContent=db.birds.length;document.getElementById('countPairs').textContent=db.pairs.length;document.getElementById('countYoung').textContent=db.young.length;
 document.getElementById('recent').innerHTML=db.birds.slice(-4).reverse().map(b=>`<p><b>${esc(b.ring)}</b> ${esc(b.name)} <span class="muted">${esc(b.sex)}</span></p>`).join('')||'<div class="empty">Henüz kuş kaydı yok.</div>';
-document.getElementById('birdList').innerHTML=db.birds.slice().reverse().map(b=>`<div class="card item">${b.photo?`<img class="thumb" src="${b.photo}">`:'<div class="thumb"></div>'}<div style="flex:1"><h3>${esc(b.ring)} ${esc(b.name)}</h3><div class="muted">${esc(b.sex)} · ${esc(b.birth)}</div><div>${esc(b.notes)}</div><div class="muted">Baba: ${esc(db.birds.find(x=>x.id===b.father)?.ring||'—')} · Anne: ${esc(db.birds.find(x=>x.id===b.mother)?.ring||'—')}</div><div class="actions"><button class="small" onclick="editBird('${b.id}')">Düzenle</button><button class="danger" onclick="deleteBird('${b.id}')">Sil</button></div></div></div>`).join('')||'<div class="card empty">Kayıtlı kuş yok.</div>';
+let q=(document.getElementById('birdSearch')?.value||'').trim().toLocaleLowerCase('tr-TR');
+let matches=db.birds.filter(b=>!q||[b.ring,b.name,b.notes,b.sex].some(v=>String(v||'').toLocaleLowerCase('tr-TR').includes(q)));
+document.getElementById('birdList').innerHTML=matches.slice().reverse().map(b=>`<div class="card item">${b.photo?`<img class="thumb" src="${b.photo}">`:'<div class="thumb"></div>'}<div style="flex:1"><h3>${esc(b.ring)} ${esc(b.name)}</h3><div class="muted">${esc(b.sex)} · ${esc(b.birth)}</div><div>${esc(b.notes)}</div><div class="muted">Baba: ${esc(db.birds.find(x=>x.id===b.father)?.ring||'—')} · Anne: ${esc(db.birds.find(x=>x.id===b.mother)?.ring||'—')}</div><div class="actions"><button class="small" onclick="editBird('${b.id}')">Düzenle</button><button class="danger" onclick="deleteBird('${b.id}')">Sil</button></div></div></div>`).join('')||(q?'<div class="card empty">Aradığın bilgiyle eşleşen kuş bulunamadı.</div>':'<div class="card empty">Kayıtlı kuş yok.</div>');
 document.getElementById('pairList').innerHTML=db.pairs.slice().reverse().map(p=>`<div class="card"><b>${esc(db.birds.find(b=>b.id===p.male)?.ring||'?')} × ${esc(db.birds.find(b=>b.id===p.female)?.ring||'?')}</b><div class="muted">${esc(p.date)} · ${esc(p.note)}</div><button class="danger" onclick="deleteItem('pairs','${p.id}')">Sil</button></div>`).join('')||'<div class="card empty">Eşleşme kaydı yok.</div>';
 document.getElementById('healthList').innerHTML=(db.health||[]).slice().reverse().map(h=>`<div class="card"><b>${esc(db.birds.find(b=>b.id===h.bird)?.ring||'Silinmiş kuş')}</b><div class="muted">${esc(h.date)} · ${esc(h.status)}</div><p>${esc(h.diagnosis)}</p><p><b>İlaç:</b> ${esc(h.medicine||'—')} · ${esc(h.dose||'—')}</p><div class="muted">${esc(h.start||'')} – ${esc(h.end||'')}</div><p>${esc(h.note)}</p><button class="danger" onclick="deleteItem('health','${h.id}')">Sil</button></div>`).join('')||'<div class="card empty">Sağlık kaydı yok.</div>';
 document.getElementById('youngList').innerHTML=db.young.slice().reverse().map(y=>`<div class="card"><b>${esc(db.birds.find(b=>b.id===y.bird)?.ring||'?')}</b><div class="muted">Baba: ${esc(db.birds.find(b=>b.id===y.father)?.ring||'—')} · Anne: ${esc(db.birds.find(b=>b.id===y.mother)?.ring||'—')} · ${esc(y.date)}</div><p>${esc(y.note)}</p><button class="danger" onclick="deleteItem('young','${y.id}')">Sil</button></div>`).join('')||'<div class="card empty">Yavru bağlantısı yok.</div>';
 refreshSelects()
 }
+function searchBirds(){render();document.getElementById('birdList').scrollIntoView({behavior:'smooth',block:'start'});}
+function clearBirdSearch(){document.getElementById('birdSearch').value='';render();}
 function resetBird(){['birdId','ring','birdName','birth','notes'].forEach(id=>document.getElementById(id).value='');['sex','father','mother'].forEach(id=>document.getElementById(id).value='');document.getElementById('photo').value='';document.getElementById('birdFormTitle').textContent='Yeni kuş kaydı'}
 function saveBird(){let id=document.getElementById('birdId').value,ring=document.getElementById('ring').value.trim();if(!ring){alert('Kuş numarası zorunludur.');return}
 let old=db.birds.find(b=>b.id===id),file=document.getElementById('photo').files[0];
