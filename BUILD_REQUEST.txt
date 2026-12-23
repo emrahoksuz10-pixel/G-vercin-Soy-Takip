@@ -1,0 +1,1 @@
+GitHub Actions APK build trigger. Source files are in the repository root and app/ folder.
