@@ -137,11 +137,38 @@ function closeBirdDetail(){document.getElementById('birdDetail').style.display='
 function searchBirds(){render();document.getElementById('birdList').scrollIntoView({behavior:'smooth',block:'start'});}
 function clearBirdSearch(){document.getElementById('birdSearch').value='';render();}
 function resetBird(){['birdId','ring','birdName','birth','notes'].forEach(id=>document.getElementById(id).value='');['sex','father','mother'].forEach(id=>document.getElementById(id).value='');document.getElementById('photo').value='';document.getElementById('birdFormTitle').textContent='Yeni kuş kaydı'}
-function saveBird(){let id=document.getElementById('birdId').value,ring=document.getElementById('ring').value.trim();if(!ring){alert('Kuş numarası zorunludur.');return}
-let old=db.birds.find(b=>b.id===id),file=document.getElementById('photo').files[0];
-let data={id:id||crypto.randomUUID(),ring,name:birdName.value.trim(),sex:sex.value,birth:birth.value,father:father.value,mother:mother.value,notes:notes.value,photo:old?.photo||''};
-if(file){let r=new FileReader();r.onload=()=>{data.photo=r.result;putBird(data)};r.readAsDataURL(file)}else putBird(data)}
-function putBird(b){let i=db.birds.findIndex(x=>x.id===b.id);if(i>=0)db.birds[i]=b;else db.birds.push(b);persist();resetBird();alert('Kuş kaydedildi.')}
+function saveBird(){
+const value=id=>document.getElementById(id).value;
+const id=value('birdId'),ring=value('ring').trim();
+if(!ring){alert('Kuş numarası zorunludur.');return}
+const old=db.birds.find(b=>b.id===id),file=document.getElementById('photo').files[0];
+const data={id:id||crypto.randomUUID(),ring,name:value('birdName').trim(),sex:value('sex'),birth:value('birth'),father:value('father'),mother:value('mother'),notes:value('notes'),photo:old?.photo||''};
+if(!file){putBird(data);return}
+const reader=new FileReader();
+reader.onerror=()=>alert('Fotoğraf okunamadı. Lütfen fotoğrafı tekrar seç.');
+reader.onload=()=>{
+const img=new Image();
+img.onerror=()=>alert('Fotoğraf açılamadı. Başka bir fotoğraf seçmeyi dene.');
+img.onload=()=>{
+try{
+const max=1280,scale=Math.min(1,max/Math.max(img.width,img.height));
+const canvas=document.createElement('canvas');
+canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+data.photo=canvas.toDataURL('image/jpeg',0.78);
+putBird(data);
+}catch(e){alert('Fotoğraf işlenemedi. Daha küçük bir fotoğraf seçmeyi dene.')}
+};
+img.src=reader.result;
+};
+reader.readAsDataURL(file);
+}
+function putBird(b){
+const next={...db,birds:db.birds.slice()},i=next.birds.findIndex(x=>x.id===b.id);
+if(i>=0)next.birds[i]=b;else next.birds.push(b);
+try{localStorage.setItem(KEY,JSON.stringify(next));db=next;render();resetBird();alert('Kuş kaydedildi.')}
+catch(e){alert('Kayıt alanı dolmuş olabilir. Mevcut kayıtların silinmedi. Fotoğrafı küçültüp tekrar dene veya önce Yedekleme bölümünden yedek al.')}
+}
 function editBird(id){let b=db.birds.find(x=>x.id===id);birdId.value=b.id;ring.value=b.ring;birdName.value=b.name;sex.value=b.sex;birth.value=b.birth;notes.value=b.notes;refreshSelects();father.value=b.father;mother.value=b.mother;birdFormTitle.textContent='Kuş kaydını düzenle';window.scrollTo(0,0)}
 function deleteBird(id){if(!confirm('Bu kuş silinsin mi?'))return;db.birds=db.birds.filter(b=>b.id!==id);db.pairs=db.pairs.filter(p=>p.male!==id&&p.female!==id);db.young=db.young.filter(y=>y.bird!==id&&y.father!==id&&y.mother!==id);persist()}
 function savePair(){if(!pairMale.value||!pairFemale.value||pairMale.value===pairFemale.value){alert('Farklı iki kuş seç.');return}db.pairs.push({id:crypto.randomUUID(),male:pairMale.value,female:pairFemale.value,date:pairDate.value,note:pairNote.value});pairNote.value='';persist();alert('Eşleşme kaydedildi.')}
