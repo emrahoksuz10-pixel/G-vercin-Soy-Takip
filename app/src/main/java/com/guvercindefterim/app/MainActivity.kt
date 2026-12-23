@@ -1,4 +1,4 @@
-package com.guvercindefterim.app
+package com.guvercinsoytakip.app
 
 import android.app.Activity
 import android.os.Bundle
