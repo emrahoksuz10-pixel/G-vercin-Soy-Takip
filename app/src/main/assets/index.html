@@ -92,9 +92,15 @@ hr{border:0;border-top:1px solid #e8ece8;margin:12px 0}
 <div id="birdDetail" class="detail-backdrop" onclick="if(event.target===this)closeBirdDetail()"><div class="detail-box"><div id="birdDetailContent"></div></div></div>
 <script>
 const KEY='guvercin_defterim_v1';
+const IDB_NAME='GuvercinSoyTakipDB',IDB_STORE='appdata';
 let db={birds:[],pairs:[],young:[],health:[]};
 try{db={...db,...(JSON.parse(localStorage.getItem(KEY))||{})};db.health=db.health||[]}catch(e){}
-function persist(){localStorage.setItem(KEY,JSON.stringify(db));render()}
+function openAppDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(IDB_NAME,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(IDB_STORE))req.result.createObjectStore(IDB_STORE)};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('Yerel fotoğraf deposu açılamadı.'))})}
+function idbRead(){return openAppDB().then(store=>new Promise((resolve,reject)=>{const tx=store.transaction(IDB_STORE,'readonly'),req=tx.objectStore(IDB_STORE).get('main');req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error)}))}
+function idbWrite(value){return openAppDB().then(store=>new Promise((resolve,reject)=>{const tx=store.transaction(IDB_STORE,'readwrite');tx.objectStore(IDB_STORE).put(value,'main');tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error||new Error('Fotoğraflar kaydedilemedi.'));tx.onabort=()=>reject(tx.error||new Error('Fotoğraf kaydı iptal edildi.'))}))}
+function compactLocalCopy(value){const lean=JSON.parse(JSON.stringify(value));lean.birds=(lean.birds||[]).map(({photo,...b})=>b);lean.pairs=(lean.pairs||[]).map(({malePhoto,femalePhoto,...p})=>p);lean.young=(lean.young||[]).map(({photo,...y})=>y);try{localStorage.removeItem(KEY);localStorage.setItem(KEY,JSON.stringify({...lean,photoStorage:'indexeddb'}))}catch(e){try{localStorage.removeItem(KEY)}catch(_){} }}
+async function initStorage(){try{const saved=await idbRead();if(saved&&Array.isArray(saved.birds)){db={...{birds:[],pairs:[],young:[],health:[]},...saved};db.health=db.health||[]}else{await idbWrite(db)}compactLocalCopy(db)}catch(e){console.error(e);alert('Telefonun fotoğraf depolaması başlatılamadı. Uygulama verilerini silme; lütfen uygulamayı kapatıp tekrar aç ve destek için hata ekranını paylaş.')}render()}
+function persist(){const snapshot=JSON.parse(JSON.stringify(db));return idbWrite(snapshot).then(()=>{compactLocalCopy(snapshot);render()}).catch(e=>{console.error(e);alert('Kayıt yapılamadı: telefonun yerel depolamasında sorun oluştu. Mevcut kayıtların silinmedi.');throw e})}
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function opts(id,selected=''){let el=document.getElementById(id),old=selected||el.value;el.innerHTML='<option value="">Seçiniz</option>'+db.birds.map(b=>`<option value="${b.id}">${esc(b.ring)} ${b.name?'— '+esc(b.name):''}</option>`).join('');el.value=old}
 function refreshSelects(){['father','mother','pairMale','pairFemale','youngBird','youngFather','youngMother','healthBird'].forEach(id=>opts(id))}
@@ -167,8 +173,7 @@ reader.readAsDataURL(file);
 function putBird(b){
 const next={...db,birds:db.birds.slice()},i=next.birds.findIndex(x=>x.id===b.id);
 if(i>=0)next.birds[i]=b;else next.birds.push(b);
-try{localStorage.setItem(KEY,JSON.stringify(next));db=next;render();resetBird();alert('Kuş kaydedildi.')}
-catch(e){alert('Kayıt alanı dolmuş olabilir. Mevcut kayıtların silinmedi. Fotoğrafı küçültüp tekrar dene veya önce Yedekleme bölümünden yedek al.')}
+db=next;persist().then(()=>{resetBird();alert('Kuş kaydedildi.')}).catch(()=>{});
 }
 function editBird(id){let b=db.birds.find(x=>x.id===id);birdId.value=b.id;ring.value=b.ring;birdName.value=b.name;sex.value=b.sex;birth.value=b.birth;notes.value=b.notes;refreshSelects();father.value=b.father;mother.value=b.mother;birdFormTitle.textContent='Kuş kaydını düzenle';window.scrollTo(0,0)}
 function deleteBird(id){if(!confirm('Bu kuş silinsin mi?'))return;db.birds=db.birds.filter(b=>b.id!==id);db.pairs=db.pairs.filter(p=>p.male!==id&&p.female!==id);db.young=db.young.filter(y=>y.bird!==id&&y.father!==id&&y.mother!==id);persist()}
@@ -181,5 +186,5 @@ function exportBackup(){let json=JSON.stringify({...db,health:db.health||[],back
 function importBackup(){if(window.Android)Android.importBackup();else{let i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=()=>{let r=new FileReader();r.onload=()=>restoreFromNative(r.result);r.readAsText(i.files[0])};i.click()}}
 window.restoreFromNative=function(raw){try{let d=typeof raw==='string'?JSON.parse(raw):raw;if(!Array.isArray(d.birds)||!Array.isArray(d.pairs)||!Array.isArray(d.young))throw Error();if(!confirm('Mevcut kayıtlar yedek dosyasındaki kayıtlarla değiştirilsin mi?'))return;db={birds:d.birds,pairs:d.pairs,young:d.young,health:d.health||[]};persist();alert('Yedek başarıyla geri yüklendi.')}catch(e){alert('Yedek dosyası okunamadı veya biçimi geçersiz.')}};
 document.querySelectorAll('nav button').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));btn.classList.add('active');document.getElementById(btn.dataset.tab).classList.add('active')}));
-render();
+initStorage();
 </script></body></html>
