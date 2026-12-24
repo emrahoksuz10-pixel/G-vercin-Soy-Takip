@@ -59,7 +59,7 @@ hr{border:0;border-top:1px solid #e8ece8;margin:12px 0}
 <label>Baba</label><select id="father"><option value="">Bilinmiyor</option></select>
 <label>Anne</label><select id="mother"><option value="">Bilinmiyor</option></select>
 <label>Fotoğraf</label><input id="photo" type="file" accept="image/*">
-<label>Notlar / özellikler / performans</label><textarea id="notes" placeholder="Renk, soy, uçuş ve oyun özellikleri..."></textarea>
+<label>Notlar / özellikler / performans</label><textarea id="birdNotes" placeholder="Renk, soy, uçuş ve oyun özellikleri..."></textarea>
 <button class="primary" onclick="saveBird()">Kuşu kaydet</button> <button class="small" onclick="resetBird()">Temizle</button></div>
 </section>
 <section id="album" class="panel"><div class="card"><h2>Kuş Albümü</h2><p class="hint">Fotoğrafa dokunarak kuşun kimlik ve soy bilgilerini açabilirsin.</p><label for="albumSearch">Albümde kuş ara</label><div style="display:flex;gap:8px"><input id="albumSearch" placeholder="Künye numarası veya kuş adı..." onkeydown="if(event.key==='Enter')searchAlbum()"><button class="primary" style="margin-top:0;white-space:nowrap" onclick="searchAlbum()">Ara</button></div><button class="small" style="margin-top:8px" onclick="clearAlbumSearch()">Aramayı temizle</button></div><div id="albumGrid" class="album-grid"></div></section>
@@ -152,13 +152,13 @@ function closeBirdDetail(){document.getElementById('birdDetail').style.display='
 function homeSearchBirds(){const q=document.getElementById('homeBirdSearch').value.trim();document.querySelector('[data-tab="birds"]').click();document.getElementById('birdSearch').value=q;searchBirds();}
 function searchBirds(){render();document.getElementById('birdList').scrollIntoView({behavior:'smooth',block:'start'});}
 function clearBirdSearch(){document.getElementById('birdSearch').value='';render();}
-function resetBird(){['birdId','ring','birdName','birth','notes'].forEach(id=>document.getElementById(id).value='');['sex','father','mother'].forEach(id=>document.getElementById(id).value='');document.getElementById('photo').value='';document.getElementById('birdFormTitle').textContent='Yeni kuş kaydı'}
+function resetBird(){['birdId','ring','birdName','birth','birdNotes'].forEach(id=>document.getElementById(id).value='');['sex','father','mother'].forEach(id=>document.getElementById(id).value='');document.getElementById('photo').value='';document.getElementById('birdFormTitle').textContent='Yeni kuş kaydı'}
 function saveBird(){
 const value=id=>document.getElementById(id).value;
 const id=value('birdId'),ring=value('ring').trim();
 if(!ring){alert('Kuş numarası zorunludur.');return}
 const old=db.birds.find(b=>b.id===id),file=document.getElementById('photo').files[0];
-const data={id:id||crypto.randomUUID(),ring,name:value('birdName').trim(),sex:value('sex'),birth:value('birth'),father:value('father'),mother:value('mother'),notes:value('notes'),photo:old?.photo||''};
+const data={id:id||crypto.randomUUID(),ring,name:value('birdName').trim(),sex:value('sex'),birth:value('birth'),father:value('father'),mother:value('mother'),notes:value('birdNotes'),photo:old?.photo||''};
 if(!file){putBird(data);return}
 const reader=new FileReader();
 reader.onerror=()=>alert('Fotoğraf okunamadı. Lütfen fotoğrafı tekrar seç.');
@@ -184,7 +184,7 @@ const next={...db,birds:db.birds.slice()},i=next.birds.findIndex(x=>x.id===b.id)
 if(i>=0)next.birds[i]=b;else next.birds.push(b);
 db=next;persist().then(()=>{resetBird();alert('Kuş kaydedildi.')}).catch(()=>{});
 }
-function editBird(id){let b=db.birds.find(x=>x.id===id);birdId.value=b.id;ring.value=b.ring;birdName.value=b.name;sex.value=b.sex;birth.value=b.birth;notes.value=b.notes;refreshSelects();father.value=b.father;mother.value=b.mother;birdFormTitle.textContent='Kuş kaydını düzenle';window.scrollTo(0,0)}
+function editBird(id){let b=db.birds.find(x=>x.id===id);birdId.value=b.id;ring.value=b.ring;birdName.value=b.name;sex.value=b.sex;birth.value=b.birth;birdNotes.value=b.notes;refreshSelects();father.value=b.father;mother.value=b.mother;birdFormTitle.textContent='Kuş kaydını düzenle';window.scrollTo(0,0)}
 function deleteBird(id){if(!confirm('Bu kuş silinsin mi?'))return;db.birds=db.birds.filter(b=>b.id!==id);db.pairs=db.pairs.filter(p=>p.male!==id&&p.female!==id);db.young=db.young.filter(y=>y.bird!==id&&y.father!==id&&y.mother!==id);persist()}
 function imageToDataUrl(file){if(!file)return Promise.resolve('');return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(new Error('Fotoğraf okunamadı.'));reader.onload=()=>{const img=new Image();img.onerror=()=>reject(new Error('Fotoğraf açılamadı.'));img.onload=()=>{try{const max=1280,scale=Math.min(1,max/Math.max(img.width,img.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);resolve(canvas.toDataURL('image/jpeg',0.78))}catch(e){reject(e)}};img.src=reader.result};reader.readAsDataURL(file)})}
 async function savePair(){if(!pairMale.value||!pairFemale.value||pairMale.value===pairFemale.value){alert('Farklı iki kuş seç.');return}try{const male=db.birds.find(b=>b.id===pairMale.value),female=db.birds.find(b=>b.id===pairFemale.value);const [mp,fp]=await Promise.all([imageToDataUrl(document.getElementById('pairMalePhoto').files[0]),imageToDataUrl(document.getElementById('pairFemalePhoto').files[0])]);db.pairs.push({id:crypto.randomUUID(),male:pairMale.value,female:pairFemale.value,malePhoto:mp||male?.photo||'',femalePhoto:fp||female?.photo||'',date:pairDate.value,note:pairNote.value});document.getElementById('pairMalePhoto').value='';document.getElementById('pairFemalePhoto').value='';pairNote.value='';persist();alert('Eşleşme fotoğraflarıyla birlikte kaydedildi.')}catch(e){alert('Fotoğraf kaydedilemedi: '+e.message)}}
