@@ -40,7 +40,6 @@ hr{border:0;border-top:1px solid #e8ece8;margin:12px 0}
 <main>
 <section id="home" class="panel active">
 <div class="card"><h2>Genel durum</h2><div class="stats"><div class="stat"><b id="countBirds">0</b><span>Kuş</span></div><div class="stat"><b id="countPairs">0</b><span>Eşleşme</span></div><div class="stat"><b id="countYoung">0</b><span>Yavru</span></div></div></div>
-<div class="card"><h2>Kuş ara</h2><label for="homeBirdSearch">Künye numarası veya kuş adı</label><div style="display:flex;gap:8px"><input id="homeBirdSearch" placeholder="Örn. ERD-001" onkeydown="if(event.key==='Enter')homeSearchBirds()"><button class="primary" style="margin-top:0;white-space:nowrap" onclick="homeSearchBirds()">Kuş Ara</button></div><p class="hint">Aradığın kuşun kaydına hızlıca ulaş.</p></div>
 <div class="card"><h2>Kuş ara</h2><label for="homeBirdSearch">Künye numarası veya kuş adı</label><div style="display:flex;gap:8px"><input id="homeBirdSearch" placeholder="Örn. ERD-001" onkeydown="if(event.key==='Enter')homeSearchBirds()"><button class="primary" style="margin-top:0;white-space:nowrap" onclick="homeSearchBirds()">Kuş Ara</button></div><p class="hint">Aradığın kuşun detaylarına Kuş Albümü bölümünden ulaşabilirsin.</p></div>
 <div class="card"><button class="primary" style="width:100%;margin-top:0" onclick="toggleBirdForm()">＋ Yeni Kuş Ekle</button></div>
 <div id="birdFormCard" class="card" hidden><h2 id="birdFormTitle">Yeni kuş kaydı</h2><input type="hidden" id="birdId">
