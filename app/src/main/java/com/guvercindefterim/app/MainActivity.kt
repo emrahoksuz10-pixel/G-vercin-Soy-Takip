@@ -56,7 +56,58 @@ class MainActivity : Activity() {
         web.loadUrl("file:///android_asset/index.html")
     }
 
+    private var backupTransferBuffer = StringBuilder()
+    private var expectedBackupChunks = 0
+    private var receivedBackupChunks = 0
+
     inner class Bridge {
+        @JavascriptInterface
+        fun beginBackupTransfer(totalChunks: Int): Boolean {
+            if (totalChunks <= 0 || totalChunks > 100000) return false
+            synchronized(this@MainActivity) {
+                backupTransferBuffer = StringBuilder()
+                expectedBackupChunks = totalChunks
+                receivedBackupChunks = 0
+            }
+            return true
+        }
+
+        @JavascriptInterface
+        fun appendBackupChunk(index: Int, chunk: String): Boolean {
+            synchronized(this@MainActivity) {
+                if (index != receivedBackupChunks || receivedBackupChunks >= expectedBackupChunks) return false
+                backupTransferBuffer.append(chunk)
+                receivedBackupChunks++
+                return true
+            }
+        }
+
+        @JavascriptInterface
+        fun finishBackupTransfer(): Boolean {
+            val content = synchronized(this@MainActivity) {
+                if (expectedBackupChunks == 0 || receivedBackupChunks != expectedBackupChunks) return false
+                backupTransferBuffer.toString().also {
+                    backupTransferBuffer = StringBuilder()
+                    expectedBackupChunks = 0
+                    receivedBackupChunks = 0
+                }
+            }
+            runOnUiThread {
+                try {
+                    pendingBackup = content
+                    val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "application/json"
+                        putExtra(Intent.EXTRA_TITLE, "GuvercinSoyTakip_Yedek.json")
+                    }
+                    startActivityForResult(intent, CREATE_BACKUP)
+                } catch (e: Exception) {
+                    pendingBackup = null
+                    Toast.makeText(this@MainActivity, "Yedek oluşturma başlatılamadı: ${e.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+            return true
+        }
         @JavascriptInterface
         fun saveBackup(content: String) {
             runOnUiThread {
