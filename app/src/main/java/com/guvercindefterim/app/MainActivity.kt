@@ -60,24 +60,42 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun saveBackup(content: String) {
             runOnUiThread {
-                val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "application/json"
-                    putExtra(Intent.EXTRA_TITLE, "GuvercinDefterim_Yedek.json")
+                try {
+                    pendingBackup = content
+                    val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "application/json"
+                        putExtra(Intent.EXTRA_TITLE, "GuvercinSoyTakip_Yedek.json")
+                    }
+                    startActivityForResult(intent, CREATE_BACKUP)
+                } catch (e: Exception) {
+                    pendingBackup = null
+                    Toast.makeText(this@MainActivity, "Yedek oluşturma başlatılamadı: ${e.message}", Toast.LENGTH_LONG).show()
                 }
-                pendingBackup = content
-                startActivityForResult(intent, CREATE_BACKUP)
             }
         }
 
         @JavascriptInterface
         fun importBackup() {
             runOnUiThread {
-                val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "application/json"
+                try {
+                    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "application/json"
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    startActivityForResult(intent, OPEN_BACKUP)
+                } catch (e: Exception) {
+                    Toast.makeText(this@MainActivity, "Yedek dosyası seçilemedi: ${e.message}", Toast.LENGTH_LONG).show()
                 }
-                startActivityForResult(intent, OPEN_BACKUP)
+            }
+        }
+
+        @JavascriptInterface
+        fun onRestoreResult(success: Boolean) {
+            runOnUiThread {
+                val message = if (success) "Yedek başarıyla geri yüklendi." else "Yedek geri yüklenemedi. Uygulama içindeki hata mesajını kontrol et."
+                Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -99,18 +117,27 @@ class MainActivity : Activity() {
         val uri: Uri = data.data!!
         try {
             if (requestCode == CREATE_BACKUP) {
-                contentResolver.openOutputStream(uri)?.use { out ->
-                    out.write((pendingBackup ?: "{}").toByteArray(Charsets.UTF_8))
+                val content = pendingBackup ?: throw IllegalStateException("Yedek içeriği bulunamadı.")
+                val output = contentResolver.openOutputStream(uri)
+                    ?: throw IllegalStateException("Seçilen konuma yazma izni alınamadı.")
+                output.use { out ->
+                    out.write(content.toByteArray(Charsets.UTF_8))
+                    out.flush()
                 }
                 pendingBackup = null
-                Toast.makeText(this, "Yedek dosyası kaydedildi.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Yedek dosyası başarıyla kaydedildi.", Toast.LENGTH_LONG).show()
             } else if (requestCode == OPEN_BACKUP) {
-                val json = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: "{}"
+                val json = contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                    ?: throw IllegalStateException("Yedek dosyası okunamadı.")
+                JSONObject(json)
                 val safe = JSONObject.quote(json)
-                web.evaluateJavascript("window.restoreFromNative($safe)", null)
-                Toast.makeText(this, "Yedek içe aktarıldı.", Toast.LENGTH_LONG).show()
+                web.evaluateJavascript(
+                    "window.restoreFromNative($safe).then(function(ok){Android.onRestoreResult(!!ok);}).catch(function(){Android.onRestoreResult(false);});",
+                    null
+                )
             }
         } catch (e: Exception) {
+            if (requestCode == CREATE_BACKUP) pendingBackup = null
             Toast.makeText(this, "Dosya işlemi başarısız: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
